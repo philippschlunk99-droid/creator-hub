@@ -1808,6 +1808,18 @@ function pClip(){const c=db.clips.find(x=>x.id===OPEN);if(!c){OPEN=null;return p
  <section class="panel tw"><h2>Messhistorie</h2>${ms.length?`<table><thead><tr><th>Datum</th><th class="num">Aufrufe</th><th class="num">Likes</th><th class="num">Kommentare</th><th class="num">Shares</th><th></th></tr></thead><tbody>${[...ms].reverse().map(m=>`<tr><td>${dde(m.date)}</td><td class="num">${nf(m.views)}</td><td class="num">${nf(m.likes)}</td><td class="num">${nf(m.comments)}</td><td class="num">${nf(m.shares)}</td><td><a onclick="A.delMetric('${c.id}','${m.date}')">löschen</a></td></tr>`).join("")}</tbody></table>`:emptyBox("Keine Messwerte.")}</section>
  <p style="margin-top:16px"><button class="btn gh sm" onclick="A.delClip('${c.id}')">Clip samt Messwerten löschen</button></p>`}
 
+/* YouTube gibt Abozahlen ab 1.000 nur auf 3 Stellen abgerundet heraus (1.226 -> 1.220).
+   Genaue Zahl: einmal von Hand eingetragener Stand (db.ytAnker) plus die taeglichen Zu-/Abgaenge aus YouTube Analytics (db.chan, net),
+   begrenzt auf den Bereich, den die gerundete Zahl zulaesst (1.220 heisst 1.220 bis 1.229). */
+function ytFixSubs(){const chs=(db.chan||[]).slice().sort((x,y)=>x.date.localeCompare(y.date));
+ const sumTo=d=>{let s=0;for(const x of chs){if(x.date>d)break;s+=x.net||0}return s};
+ const band=(r,x)=>{const st=r>=1000?Math.pow(10,Math.floor(Math.log10(r))-2):1;return r%st===0?Math.max(r,Math.min(r+st-1,x)):r};
+ const lastNet=chs.length>=30?chs[chs.length-1].date:"",man=db.ytAnker&&db.ytAnker.n>=0&&db.ytAnker.date?db.ytAnker:null;
+ for(const f of db.followers){if(f.platform!=="youtube"||f.est)continue;const r=f.raw!=null?f.raw:f.followers;let x=null;
+  if(man&&f.date===man.date)x=man.n;
+  else if(man&&f.date>man.date)x=band(r,man.n+(lastNet?sumTo(f.date<lastNet?f.date:lastNet)-sumTo(man.date<lastNet?man.date:lastNet):0));
+  else if(lastNet)x=band(r,sumTo(f.date<lastNet?f.date:lastNet));
+  if(x==null||x===r){delete f.raw;f.followers=r}else{f.raw=r;f.followers=x}}}
 function pFollower(){
  const PFL=PF?[PF]:PLS,st=PFL.map(p=>{const s=fser(p,R),f=s[0],l=s[s.length-1],gain=s.length>1?l.y-f.y:null,days=s.length>1?Math.max(1,Math.round((Date.parse(l.x)-Date.parse(f.x))/864e5)):null;return{p,s,gain,per:gain!=null?gain/days:null}});
  const gs=st.filter(x=>x.gain!=null),fast=gs.length?gs.reduce((a,b)=>b.per>a.per?b:a):null,tg=gs.reduce((a,x)=>a+x.gain,0);
@@ -2880,6 +2892,7 @@ async function ytSync(){if(!db.yt||YTBUSY||(!ytUrlOk(db.yt.url)&&!(SY&&SY.url)))
    rebuildEst();
    try{db.yt.ttInfo=ytApply(await ld("TikTok"),"tiktok");db.yt.ttErr=""}catch(e){db.yt.ttInfo=null;db.yt.ttErr=e.message}}}
  catch(e){db.yt.err=e.message}
+ try{ytFixSubs()}catch(e){}
  YTBUSY=false;YTNEXT=Date.now()+(db.yt&&db.yt.err?60000:YTEVERY);YTFLASH=!!(db.yt&&!db.yt.err);save();
  const typing=[...document.querySelectorAll("#main input:not([type=checkbox]):not([type=file]):not([type=date]):not([readonly]),#main textarea:not([readonly])")].some(x=>x.value&&x.id!=="yt-url"&&x.id!=="sy-url"&&x.id!=="sy-code");
  if(!pbBusy&&V!=="pb"&&V!=="cover"&&!typing)paint()}
@@ -3203,7 +3216,8 @@ const A={
  delMetric:(id,d)=>{const c=db.clips.find(x=>x.id===id);c.metrics=c.metrics.filter(m=>m.date!==d);save();paint()},
  delClip:id=>{if(confirm("Clip samt allen Messwerten löschen?")){db.clips=db.clips.filter(c=>c.id!==id);for(const k of Object.keys(db.settle))if(k.endsWith("|"+id))delete db.settle[k];OPEN=null;V="clips";save();paint()}},
  addFol:e=>{const f=fd(e),n=num(f.followers);if(!(n>=0)||!f.date){MSG="Bitte Datum und Follower (Zahl ≥ 0) eintragen.";paint();return false}
-  db.followers=db.followers.filter(x=>!(x.platform===f.platform&&x.date===f.date));db.followers.push({platform:f.platform,date:f.date,followers:n});MSG="";save();paint();return false},
+  db.followers=db.followers.filter(x=>!(x.platform===f.platform&&x.date===f.date));db.followers.push({platform:f.platform,date:f.date,followers:n});
+  if(f.platform==="youtube"&&(!db.ytAnker||f.date>=db.ytAnker.date)){db.ytAnker={date:f.date,n};ytFixSubs()}MSG="";save();paint();return false},
  ztSet:(k,v)=>{ZT[k]=k==="fps"?Number(v):v;const a=document.getElementById("zt-a"),b=document.getElementById("zt-b");if(a)a.innerHTML=ztA();if(b)b.innerHTML=ztB()},
  ztPb:w=>{const fps=ZT.fps;let t,f;if(w==="a"){f=ztInt(ZT.f);if(f>=fps)return;t=ztInt(ZT.m)*60+ztInt(ZT.s)}else{const sec=Number(String(ZT.sec).trim().replace(",","."));if(!(sec>=0))return;const n=Math.round(sec*fps);t=Math.floor(n/fps);f=n%fps}
   db.pb=Object.assign({},db.pb,{minutes:Math.min(999,Math.floor(t/60)),seconds:t%60,ms:0,frames:f,pfps:fps});save();go("pb")},
