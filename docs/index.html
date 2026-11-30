@@ -1365,6 +1365,30 @@ function belegDateiImOrdner(file) {
   return false;
 }
 
+// Google Tabellen nimmt nur Bilder unter ca. 1 Mio. Pixel und 2 MB. Handy-Screenshots sind groesser,
+// deshalb wird bei Bedarf eine verkleinerte Fassung von Google Drive geholt (erst gross, dann kleiner).
+function belegBildEinfuegen(sh, f, spalte, zeile) {
+  var fehler = null;
+  try { return sh.insertImage(f.getBlob(), spalte, zeile); } catch (e) { fehler = e; }
+  var auth = {headers: {Authorization: "Bearer " + ScriptApp.getOAuthToken()}, muteHttpExceptions: true};
+  var link = "";
+  try {
+    var m = UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(f.getId()) + "?fields=thumbnailLink", auth);
+    link = String((JSON.parse(m.getContentText()) || {}).thumbnailLink || "");
+  } catch (e1) {}
+  var groessen = [1300, 1000, 800];
+  for (var i = 0; i < groessen.length; i++) {
+    try {
+      var url = link ? link.replace(/=s\d+$/, "") + "=s" + groessen[i]
+                     : "https://drive.google.com/thumbnail?id=" + encodeURIComponent(f.getId()) + "&sz=s" + groessen[i];
+      var r = UrlFetchApp.fetch(url, auth);
+      if (r.getResponseCode() !== 200) throw new Error("Vorschau " + r.getResponseCode());
+      return sh.insertImage(r.getBlob().setName(f.getName()), spalte, zeile);
+    } catch (e2) { fehler = e2; }
+  }
+  throw fehler;
+}
+
 function belegBildSpeichern(req) {
   var data = String(req.data || "");
   if (data.length < 200 || data.length > 9000000) return {ok: false, error: "Das Bild ist zu klein oder zu gro\u00df."};
@@ -1456,15 +1480,15 @@ function belegBilder(sh, liste) {
     c.sh.slice(0, 6).forEach(function (x, k) {
       try {
         var f = DriveApp.getFileById(x.i);
-        if (!belegDateiImOrdner(f)) throw new Error("fremde Datei");
-        var img = sh.insertImage(f.getBlob(), 1 + k, zeile);
+        if (!belegDateiImOrdner(f)) throw new Error("Datei liegt nicht im Belege-Ordner");
+        var img = belegBildEinfuegen(sh, f, 1 + k, zeile);
         var w = img.getInherentWidth(), h = img.getInherentHeight();
         var s = Math.min(330 / w, 760 / h, 1);
         img.setWidth(Math.round(w * s)).setHeight(Math.round(h * s));
         maxH = Math.max(maxH, Math.round(h * s) + 10);
       } catch (e) {
         fehler++;
-        sh.getRange(zeile, 1 + k).setValue("Bild nicht lesbar");
+        sh.getRange(zeile, 1 + k).setValue("Bild nicht lesbar (" + String(e && e.message || e).slice(0, 120) + ")");
       }
     });
     sh.setRowHeight(zeile, maxH);
@@ -1885,7 +1909,7 @@ const belegOffen=()=>db.clips.filter(c=>c.gtasty&&!c.billed&&gtSure(c));
 const belegList=m=>db.clips.filter(c=>c.gtasty&&(c.billed===m||(!c.billed&&m>=today().slice(0,7)&&gtSure(c)))).sort((a,b)=>(a.gtAt||"").localeCompare(b.gtAt||"")||gtMax(b)-gtMax(a));
 const belegHint=m=>/berechtig|authori|permission|zugriff|scope/i.test(m)?m+" Das Skript braucht eine neue Erlaubnis: Im Skript die Funktion „berichteEinrichten“ ausführen und die Erlaubnis selbst bestätigen (siehe „Einrichten“ unten).":m;
 async function shImg(file){const u=URL.createObjectURL(file);try{const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("Das Bild konnte nicht gelesen werden."));i.src=u});
- const mk=(m,q)=>{const s=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)};
+ const mk=(m,q)=>{const s=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight),Math.sqrt(9.5e5/(im.naturalWidth*im.naturalHeight))),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)};
  return{full:mk(1800,.85),th:mk(150,.6)}}finally{URL.revokeObjectURL(u)}}
 function pBeleg(){
  const ms=belegMonths();if(!BM||!ms.some(x=>x[0]===BM))BM=today().slice(0,7);
