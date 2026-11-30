@@ -1466,7 +1466,7 @@ function belegTabelle(sh, titel, unter, liste, opt) {
 function belegBilder(sh, liste) {
   var fehler = 0;
   sh.getRange(1, 1).setValue("Insight-Screenshots (Beleg f\u00fcr die Aufrufe)").setFontSize(16).setFontWeight("bold");
-  sh.setColumnWidths(1, 6, 340);
+  sh.setColumnWidths(1, 6, 560);
   var zeile = 3;
   liste.forEach(function (c, i) {
     sh.getRange(zeile, 1).setValue((i + 1) + ". " + c.title + "  |  " + (PLN_NAME[c.platform] || c.platform) + "  |  " + repZahl(repAufrufe(c)) + " Aufrufe  |  " + c.url).setFontWeight("bold");
@@ -1483,7 +1483,7 @@ function belegBilder(sh, liste) {
         if (!belegDateiImOrdner(f)) throw new Error("Datei liegt nicht im Belege-Ordner");
         var img = belegBildEinfuegen(sh, f, 1 + k, zeile);
         var w = img.getInherentWidth(), h = img.getInherentHeight();
-        var s = Math.min(330 / w, 760 / h, 1);
+        var s = Math.min(550 / w, 1250 / h, 1);
         img.setWidth(Math.round(w * s)).setHeight(Math.round(h * s));
         maxH = Math.max(maxH, Math.round(h * s) + 10);
       } catch (e) {
