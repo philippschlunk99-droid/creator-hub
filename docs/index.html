@@ -1486,13 +1486,18 @@ function belegBilder(sh, liste) {
         var s = Math.min(550 / w, 1250 / h, 1);
         img.setWidth(Math.round(w * s)).setHeight(Math.round(h * s));
         maxH = Math.max(maxH, Math.round(h * s) + 10);
+        // Link zum Bild in voller Groesse (Freigabe: jeder mit dem Link darf ansehen, damit G-Tasty es oeffnen kann)
+        try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e3) {}
+        var link = SpreadsheetApp.newRichTextValue().setText("🔍 Groß öffnen")
+          .setLinkUrl("https://drive.google.com/file/d/" + f.getId() + "/view").build();
+        sh.getRange(zeile + 1, 1 + k).setRichTextValue(link);
       } catch (e) {
         fehler++;
         sh.getRange(zeile, 1 + k).setValue("Bild nicht lesbar (" + String(e && e.message || e).slice(0, 120) + ")");
       }
     });
     sh.setRowHeight(zeile, maxH);
-    zeile += 2;
+    zeile += 3;
   });
   return fehler;
 }
