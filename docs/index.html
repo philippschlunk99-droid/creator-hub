@@ -2065,7 +2065,7 @@ function radarCard(x){const sc=x.score,big=x.gain!=null?`<div class="mv g">${nf(
  <div class="mf" style="display:flex;justify-content:space-between"><span>Dein Schnitt pro Tag</span><b style="color:#fff">${nf(avg)}</b></div><div class="bar" style="margin:3px 0 4px"><i style="width:${avg/mx*100}%;background:#b39a9c;animation:none"></i></div>
  ${x.src==="konto"?`<div class="mf">Schnitt aus dem Konto-Verlauf (alle Videos)</div>`:""}</div>`}
 function nearList(pr,PFsel){const a=db.gtAuto||{},rate=new Map(pr.flatMap(x=>x.w).map(x=>[x.c.id,x.g/x.hrs*24]));
- return db.clips.filter(c=>(!PFsel||c.platform===PFsel)&&c.euro==null&&(c.gtasty||c.manual||(c.published&&c.published>=(a.from||"0000-01-01")))).map(c=>{const v=gtMax(c),next=GT_STEPS.find(s=>s>v);if(!next||v<next*.7)return null;
+ return db.clips.filter(c=>(!PFsel||c.platform===PFsel)&&c.euro==null&&!c.billed&&(c.gtasty||c.manual||(c.published&&c.published>=(a.from||"0000-01-01")))).map(c=>{const v=gtMax(c),next=GT_STEPS.find(s=>s>v);if(!next||v<next*.7)return null;
   const rem=next-v,r=rate.get(c.id),eta=r>0?rem/r:null,cur=gtEuro(c),ne=tierEuro(next),addSure=Math.max(0,(next>=100000?ne:0)-(gtSure(c)?cur:0));return{c,v,next,rem,eta,cur,ne,add:ne-cur,addSure,r,pay:eta!=null?gtPayFor(eta):null}}).filter(Boolean).filter(x=>x.eta!=null&&x.eta<=30).sort((x,y)=>x.eta-y.eta||x.rem-y.rem)}
 let RADW=2,RADS="aufrufe";
 const radTr=x=>x.prev==null?null:x.prev===0?(x.g>0?Infinity:null):((x.g/x.hrs)/(x.prev/(24*x.k))-1)*100;
