@@ -1226,6 +1226,17 @@ function repLetzter(c) { var best = "", v = 0; for (var d in c.hist) { if (d > b
 function repErster(c) { var best = "", v = 0; for (var d in c.hist) { if (!best || d < best) { best = d; v = c.hist[d]; } } return best ? {date: best, views: v} : null; }
 function repBei(c, tag) { var best = "", v = 0; for (var d in c.hist) { if (d <= tag && d > best) { best = d; v = c.hist[d]; } } return best ? {date: best, views: v} : null; }
 function gtEuroV(v) { for (var i = 0; i < GT_TIERS.length; i++) { if (v >= GT_TIERS[i][0]) return GT_TIERS[i][1]; } return 0; }
+// Monat, in dem ein offener Clip abgerechnet wird: Monat, in dem er 100.000 Aufrufe erreicht hat
+// (fruehestens Einreich-Monat und November 2026, ab dem es den Beleg gibt). Gleiche Regel wie belMon im Hub.
+function repMonat(c) {
+  var tage = Object.keys(c.hist).sort(), x = "";
+  for (var i = 0; i < tage.length; i++) { if (c.hist[tage[i]] >= 100000) { x = tage[i]; break; } }
+  if (!x) x = c.a || repHeute();
+  var r = x.slice(0, 7), g = String(c.a || "").slice(0, 7);
+  if (g > r) r = g;
+  if ("2026-11" > r) r = "2026-11";
+  return r;
+}
 function repAufrufe(c) { var l = repLetzter(c); return l ? l.views : 0; }
 function repHandEuro(c) { return c.e != null && isFinite(c.e); }
 function repClipEuro(c) { return repHandEuro(c) ? Number(c.e) : gtEuroV(repAufrufe(c)); }
@@ -1510,9 +1521,10 @@ function belegErstellen(monat) {
   var alle = d.clips.filter(function (c) { return c.g; });
   var cmp = function (a, b) { return String(a.a || "").localeCompare(String(b.a || "")) || repAufrufe(b) - repAufrufe(a); };
   alle.sort(cmp);
-  // Fortlaufend: im Beleg stehen die in diesem Monat abgerechneten Clips plus (ab dem laufenden Monat) alle sicheren, noch nicht abgerechneten Clips.
+  // Im Beleg stehen die in diesem Monat abgerechneten Clips plus die offenen Clips, die in diesem Monat die 100.000 geknackt haben.
   var aktuell = Utilities.formatDate(new Date(), "Europe/Berlin", "yyyy-MM");
-  var imMonat = alle.filter(function (c) { return c.bl === monat || (!c.bl && monat >= aktuell && repSicher(c)); });
+  // Offene Clips gehoeren in den Monat, in dem sie die 100.000 geknackt haben (frueher: immer in den laufenden Monat).
+  var imMonat = alle.filter(function (c) { return c.bl === monat || (!c.bl && repSicher(c) && repMonat(c) === monat); });
   var wartend = alle.filter(function (c) { return !c.bl && !repSicher(c); });
   var summeWartend = wartend.reduce(function (a, c) { return a + repClipEuro(c); }, 0);
   var props = PropertiesService.getScriptProperties();
@@ -1911,7 +1923,12 @@ const belClean=r=>{const o={};if(r&&typeof r==="object")for(const k of Object.ke
 const belegMonths=()=>{const o=[],T=today();let y=Number(T.slice(0,4)),m=Number(T.slice(5,7));for(let i=0;i<12;i++){o.push([y+"-"+String(m).padStart(2,"0"),MN[m-1]+" "+y]);m--;if(m<1){m=12;y--}}return o};
 /* Fortlaufender Beleg: in der Abrechnung eines Monats stehen die Clips, die dort als abgerechnet markiert sind, plus (ab dem laufenden Monat) alle sicheren Clips, die noch nicht abgerechnet wurden. */
 const belegOffen=()=>db.clips.filter(c=>c.gtasty&&!c.billed&&gtSure(c));
-const belegList=m=>db.clips.filter(c=>c.gtasty&&(c.billed===m||(!c.billed&&m>=today().slice(0,7)&&gtSure(c)))).sort((a,b)=>(a.gtAt||"").localeCompare(b.gtAt||"")||gtMax(b)-gtMax(a));
+/* Monat eines offenen Clips: der Monat, in dem er die 100.000 geknackt hat (frühestens der Monat, in dem er eingereicht wurde, frühestens BEL_START).
+   98.000 im November, 100.000 erst am 2.12. -> Dezember. Mit „abgerechnet“ legt Philipp den Monat von Hand fest. */
+const BEL_START="2026-11";
+const belMon=c=>{if(c.billed)return c.billed;let x="";for(const m of [...c.metrics].sort((a,b)=>a.date.localeCompare(b.date)))if(m.views>=100000){x=m.date;break}
+ if(!x){if(!gtSure(c))return"";x=c.gtAt||today()}let r=x.slice(0,7);const g=(c.gtAt||"").slice(0,7);if(g>r)r=g;if(BEL_START>r)r=BEL_START;return r};
+const belegList=m=>db.clips.filter(c=>c.gtasty&&(c.billed===m||(!c.billed&&gtSure(c)&&belMon(c)===m))).sort((a,b)=>(a.gtAt||"").localeCompare(b.gtAt||"")||gtMax(b)-gtMax(a));
 const belegHint=m=>/berechtig|authori|permission|zugriff|scope/i.test(m)?m+" Das Skript braucht eine neue Erlaubnis: Im Skript die Funktion „berichteEinrichten“ ausführen und die Erlaubnis selbst bestätigen (siehe „Einrichten“ unten).":m;
 async function shImg(file){const u=URL.createObjectURL(file);try{const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("Das Bild konnte nicht gelesen werden."));i.src=u});
  const mk=(m,q)=>{const s=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight),Math.sqrt(9.5e5/(im.naturalWidth*im.naturalHeight))),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)};
@@ -1922,7 +1939,7 @@ function pBeleg(){
   offen=L.filter(c=>c.billed!==BM),haken=L.length-offen.length,
   pend=all.filter(c=>!c.billed&&!gtSure(c)).sort((a,b)=>gtMax(b)-gtMax(a)),
   frueher=all.filter(c=>c.billed&&c.billed!==BM).sort((a,b)=>b.billed.localeCompare(a.billed)||gtMax(b)-gtMax(a)),
-  bl=(db.beleg||{})[BM],ok=!!SY&&!!SY.url,laufend=BM>=today().slice(0,7),
+  bl=(db.beleg||{})[BM],ok=!!SY&&!!SY.url,laufend=BM>=today().slice(0,7)||offen.length>0,
   shots=c=>(c.shots||[]).map((x,i)=>`<span style="display:inline-block;margin:2px 8px 2px 0;white-space:nowrap">${x.th?`<img src="${x.th}" alt="Screenshot" style="height:56px;vertical-align:middle;border-radius:4px;border:1px solid var(--line,#444)">`:"📷"}<a title="Screenshot entfernen" style="margin-left:4px" onclick="A.belegDel('${c.id}',${i})">✕</a></span>`).join("");
  return head("Geld","Monatsbeleg für G-Tasty","Eine Google-Tabelle mit allen Clips, die Geld gebracht haben: Link, Aufrufe, Verdienst und Screenshots der Insights. Jeder Clip kommt nur einmal in eine Abrechnung. Clips, die noch unter 100.000 Aufrufen liegen, wandern automatisch in den nächsten Monat mit.")+
  `<div class="chips" style="margin:14px 0 6px"><span class="muted" style="font-size:12px">Monat:</span><select class="in" style="width:auto;padding:6px 10px" onchange="A.belegMonth(this.value)">${ms.map(([k,l])=>`<option value="${k}" ${k===BM?"selected":""}>${l}</option>`).join("")}</select></div>
@@ -1934,7 +1951,7 @@ function pBeleg(){
  <li>Danach hakst du hier die Clips als <b>abgerechnet</b> ab. Abgehakte Clips kommen nie wieder in eine Abrechnung, auch nicht, wenn sie später noch mehr Aufrufe bekommen.</li>
  <li>Clips, die noch unter 100.000 Aufrufen liegen, stehen unten bei „Noch nicht dabei“. Schaffen sie die Marke, sind sie in der nächsten Abrechnung automatisch drin.</li></ol></section>
  <section class="panel" style="margin-bottom:14px"><h2>Clips in der Abrechnung ${monDe(BM)}</h2>
- <p class="notice" style="margin:0 0 10px">Hier legst du pro Clip die Screenshots der Insights ab (Aufrufe, Zuschauer, Herkunft). Am Handy wählst du sie aus der Galerie, am PC aus deinen Dateien. Die Bilder liegen privat in deinem Google Drive und tauchen nur in der Beleg-Tabelle auf.${laufend?"":" Das ist ein vergangener Monat: Hier stehen nur die Clips, die du damals als abgerechnet abgehakt hast."}</p>
+ <p class="notice" style="margin:0 0 10px">Hier legst du pro Clip die Screenshots der Insights ab (Aufrufe, Zuschauer, Herkunft). Am Handy wählst du sie aus der Galerie, am PC aus deinen Dateien. Die Bilder liegen in deinem Google Drive und tauchen nur in der Beleg-Tabelle auf (dort mit Link „Groß öffnen“, den nur Leute mit dem Link öffnen können).${laufend?"":" Das ist ein vergangener Monat: Hier stehen nur die Clips, die du damals als abgerechnet abgehakt hast."}</p>
  ${laufend&&offen.length?`<p style="margin:0 0 10px"><button class="btn" onclick="A.belegBillAll()">${offen.length===1?"Den offenen Clip":"Alle "+offen.length+" offenen Clips"} als im ${monDe(BM)} abgerechnet markieren</button></p>`:""}
  ${L.length?`<div class="tw"><table><thead><tr><th>Clip</th><th>Plattform</th><th>Eingereicht</th><th class="num">Aufrufe</th><th class="num">Verdienst</th></tr></thead><tbody>${L.map(c=>`<tr><td><a onclick="A.open('${c.id}')">${esc(c.title)}</a><div class="mf">${c.url?esc(c.url):"kein Link hinterlegt"}</div><div style="margin-top:6px"><label style="cursor:pointer;display:inline-flex;gap:6px;align-items:center;margin-bottom:4px"><input type="checkbox" ${c.billed===BM?"checked":""} onchange="A.belegBill('${c.id}',this.checked)"> <b>abgerechnet</b></label></div><div>${shots(c)}<label class="btn gh sm" style="cursor:pointer;display:inline-block">${BBUSY===c.id?"Lädt …":"+ Screenshot"}<input type="file" accept="image/*" multiple hidden onchange="A.belegAdd('${c.id}',this)"></label></div></td><td>${PL[c.platform]}</td><td>${dde(c.gtAt)}</td><td class="num">${nf(gtMax(c))}</td><td class="num">${gtPill(c)}</td></tr>`).join("")}</tbody></table></div>`:emptyBox(laufend?"Im Moment ist kein sicherer Clip offen. Sobald ein eingereichter Clip 100.000 Aufrufe erreicht, steht er hier. Eingereicht wird auf der Seite <a onclick=\"A.go('submit')\">Einreichen</a>.":"In diesem Monat wurde noch kein Clip als abgerechnet abgehakt.")}</section>
  <section class="panel" style="margin-bottom:14px"><h2>Noch nicht dabei: unter 100.000 Aufrufe (${pend.length})</h2>
