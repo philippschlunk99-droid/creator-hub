@@ -1928,7 +1928,7 @@ const belegOffen=()=>db.clips.filter(c=>c.gtasty&&!c.billed&&gtSure(c));
 const BEL_START="2026-12";
 /* Einmalig (1.12.2026): diese 13 Clips hat Philipp im November bei G-Tasty eingereicht, sie gehören fest in die November-Abrechnung. */
 const BEL_NOV=["7709240733407907104","7703742042609945888","7704453347461336342","7705198461435596054","3ZwFocpSMfw","7704784638526426390","7704820878239911190","DfTPSDcIG1W","7705901196246174979","Df5txH6oXMX","r9TR_MaecPA","7704116355225750816","7713002767111032097"];
-function belMig(){if(!READY||!db||!db.clips)return;try{if(localStorage.getItem("belMig1"))return}catch(e){}let n=0,f=0;for(const c of db.clips){if(!c.gtasty||!c.url||!BEL_NOV.some(id=>c.url.includes(id)))continue;f++;if(!c.billed){c.billed="2026-11";n++}}if(f>=10)try{localStorage.setItem("belMig1","1")}catch(e){}if(n)save()}
+function belMig(){if(!READY||!db||!db.clips)return;try{if(localStorage.getItem("belMig2"))return}catch(e){}let n=0,f=0;for(const c of db.clips){if(!c.gtasty||!c.url||!BEL_NOV.some(id=>c.url.includes(id)))continue;f++;if(!c.billed||c.billed==="2026-12"){if(c.billed!=="2026-11"){c.billed="2026-11";n++}}}if(f>=10)try{localStorage.setItem("belMig2","1")}catch(e){}if(n)save()}
 const belMon=c=>{if(c.billed)return c.billed;let x="";for(const m of [...c.metrics].sort((a,b)=>a.date.localeCompare(b.date)))if(m.views>=100000){x=m.date;break}
  if(!x){if(!gtSure(c))return"";x=c.gtAt||today()}let r=x.slice(0,7);const g=(c.gtAt||"").slice(0,7);if(g>r)r=g;if(BEL_START>r)r=BEL_START;return r};
 const belegList=m=>db.clips.filter(c=>c.gtasty&&(c.billed===m||(!c.billed&&gtSure(c)&&belMon(c)===m))).sort((a,b)=>(a.gtAt||"").localeCompare(b.gtAt||"")||gtMax(b)-gtMax(a));
