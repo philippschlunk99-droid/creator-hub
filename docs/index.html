@@ -1227,14 +1227,14 @@ function repErster(c) { var best = "", v = 0; for (var d in c.hist) { if (!best 
 function repBei(c, tag) { var best = "", v = 0; for (var d in c.hist) { if (d <= tag && d > best) { best = d; v = c.hist[d]; } } return best ? {date: best, views: v} : null; }
 function gtEuroV(v) { for (var i = 0; i < GT_TIERS.length; i++) { if (v >= GT_TIERS[i][0]) return GT_TIERS[i][1]; } return 0; }
 // Monat, in dem ein offener Clip abgerechnet wird: Monat, in dem er 100.000 Aufrufe erreicht hat
-// (fruehestens Einreich-Monat und November 2026, ab dem es den Beleg gibt). Gleiche Regel wie belMon im Hub.
+// (fruehestens Einreich-Monat und Dezember 2026; alles bis November ist abgerechnet). Gleiche Regel wie belMon im Hub.
 function repMonat(c) {
   var tage = Object.keys(c.hist).sort(), x = "";
   for (var i = 0; i < tage.length; i++) { if (c.hist[tage[i]] >= 100000) { x = tage[i]; break; } }
   if (!x) x = c.a || repHeute();
   var r = x.slice(0, 7), g = String(c.a || "").slice(0, 7);
   if (g > r) r = g;
-  if ("2026-11" > r) r = "2026-11";
+  if ("2026-12" > r) r = "2026-12";
   return r;
 }
 function repAufrufe(c) { var l = repLetzter(c); return l ? l.views : 0; }
@@ -1925,7 +1925,10 @@ const belegMonths=()=>{const o=[],T=today();let y=Number(T.slice(0,4)),m=Number(
 const belegOffen=()=>db.clips.filter(c=>c.gtasty&&!c.billed&&gtSure(c));
 /* Monat eines offenen Clips: der Monat, in dem er die 100.000 geknackt hat (frühestens der Monat, in dem er eingereicht wurde, frühestens BEL_START).
    98.000 im November, 100.000 erst am 2.12. -> Dezember. Mit „abgerechnet“ legt Philipp den Monat von Hand fest. */
-const BEL_START="2026-11";
+const BEL_START="2026-12";
+/* Einmalig (1.12.2026): diese 13 Clips hat Philipp im November bei G-Tasty eingereicht, sie gehören fest in die November-Abrechnung. */
+const BEL_NOV=["7709240733407907104","7703742042609945888","7704453347461336342","7705198461435596054","3ZwFocpSMfw","7704784638526426390","7704820878239911190","DfTPSDcIG1W","7705901196246174979","Df5txH6oXMX","r9TR_MaecPA","7704116355225750816","7713002767111032097"];
+function belMig(){if(!READY||!db||!db.clips)return;try{if(localStorage.getItem("belMig1"))return}catch(e){}let n=0,f=0;for(const c of db.clips){if(!c.gtasty||!c.url||!BEL_NOV.some(id=>c.url.includes(id)))continue;f++;if(!c.billed){c.billed="2026-11";n++}}if(f>=10)try{localStorage.setItem("belMig1","1")}catch(e){}if(n)save()}
 const belMon=c=>{if(c.billed)return c.billed;let x="";for(const m of [...c.metrics].sort((a,b)=>a.date.localeCompare(b.date)))if(m.views>=100000){x=m.date;break}
  if(!x){if(!gtSure(c))return"";x=c.gtAt||today()}let r=x.slice(0,7);const g=(c.gtAt||"").slice(0,7);if(g>r)r=g;if(BEL_START>r)r=BEL_START;return r};
 const belegList=m=>db.clips.filter(c=>c.gtasty&&(c.billed===m||(!c.billed&&gtSure(c)&&belMon(c)===m))).sort((a,b)=>(a.gtAt||"").localeCompare(b.gtAt||"")||gtMax(b)-gtMax(a));
@@ -3371,7 +3374,7 @@ Object.assign(A,{
  cfCopyTimes:()=>{const t=Object.keys(CF.sel).filter(k=>CF.sel[k]&&CF.clips[k]).map(Number).sort((a,b)=>a-b).map(i=>{const c=CF.clips[i];return (i+1)+". "+c.titel+": "+cfT(c.s)+" bis "+cfT(c.e)+" ("+Math.round(c.e-c.s)+" s)"}).join("\n");
   const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();try{navigator.clipboard.writeText(t)}catch(e){}alert("Zeiten kopiert:\n\n"+t)}
 });
-function paint(){if(V==="clipfinder"&&!OPEN&&cfLock()&&document.getElementById("cf-run")){cfRender();return}side();const m=document.getElementById("main");
+function paint(){belMig();if(V==="clipfinder"&&!OPEN&&cfLock()&&document.getElementById("cf-run")){cfRender();return}side();const m=document.getElementById("main");
  const P={dashboard:pDash,submit:pSubmit,clips:pClips,clip:pClip,follower:pFollower,radar:pRadar,planer:pPlaner,zeit:pZeit,hash:pHash,gtasty:pG,beleg:pBeleg,finanzen:pFin,stats:pStats,tools:pTools,pb:pPB,cover:pCover,clipfinder:pClipfinder,daten:pDaten};
  let v=V;if(OPEN)v="clip";m.innerHTML=`<div class="mhead"><div class="mb"><span class="mark">${BOLT}</span><b>CREATOR HUB</b></div><div id="tw-pill">${twPill()}</div></div>`+(GKEYS.includes(v)?gBar(v):"")+(P[v]||pDash)();if(v==="pb")pbInit();if(v==="cover")coverInit();if(v==="clipfinder")cfInit();twDraw();
 }
