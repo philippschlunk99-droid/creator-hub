@@ -2371,16 +2371,17 @@ const CP={z:"",cat:"",edit:false};
 function capClean(r){const o={};if(r&&typeof r==="object"){if(typeof r.tpl==="string"&&r.tpl.trim())o.tpl=r.tpl.slice(0,4000);if(r.tags&&typeof r.tags==="object"){o.tags={};for(const k of Object.keys(r.tags))if(typeof r.tags[k]==="string")o.tags[k]=r.tags[k].slice(0,300)}}return o}
 const capCfg=()=>{const c=db.capt||{};return{tpl:typeof c.tpl==="string"&&c.tpl.trim()?c.tpl:CAP_TPL,tags:c.tags&&typeof c.tags==="object"?c.tags:{}}};
 const capTag=k=>{const t=capCfg().tags;return k in t?t[k]:k in CAP_TAGS?CAP_TAGS[k]:"#"+k.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"")};
-function capText(){const z=CP.z.trim(),t=capCfg().tpl.replace(/\{zeile\}/g,z?"🎬 "+z:"").replace(/\{kategorie\}/g,CP.cat?capTag(CP.cat):"");
+const capHtml=()=>esc(capText(1)).replace("\u0001",`<span style="color:var(--acc);font-weight:900">⬆ Hier steht deine Hook / dein Titel</span>`);
+function capText(ph){const z=CP.z.trim(),t=capCfg().tpl.replace(/\{zeile\}/g,z?z:ph?"\u0001":"").replace(/\{kategorie\}/g,CP.cat?capTag(CP.cat):"");
  return t.split("\n").map(l=>l.replace(/[ \t]{2,}/g," ").replace(/\s+$/,"")).join("\n").replace(/\n{3,}/g,"\n\n").trim()}
 function pCap(){const cats=plCfg().list,c=capCfg();
- return head("Creator-Tool","Beschreibung","Eine Beschreibung für TikTok, Instagram und YouTube. Erste Zeile eintippen, Kategorie wählen, kopieren und beim Hochladen einfügen.")+`<p><a onclick="A.go('tools')">← Alle Tools</a></p>
- <section class="panel" style="margin-top:16px"><label class="f">Erste Zeile zum Clip (optional, das sehen die Leute zuerst)</label><input class="in" id="cap-z" value="${esc(CP.z)}" placeholder="z. B. G-Tasty rastet komplett aus 😂" oninput="A.capSet(this.value)">
+ return head("Creator-Tool","Beschreibung","Eine Beschreibung für TikTok, Instagram und YouTube. Hook eintippen, Kategorie wählen, kopieren und beim Hochladen einfügen.")+`<p><a onclick="A.go('tools')">← Alle Tools</a></p>
+ <section class="panel" style="margin-top:16px"><label class="f" style="color:var(--acc);font-weight:800">Hook / Titel – steht ganz oben, das sehen die Leute zuerst</label><input class="in" id="cap-z" value="${esc(CP.z)}" placeholder="z. B. G-Tasty rastet komplett aus 😂" oninput="A.capSet(this.value)" style="border-color:var(--line2);font-size:16px">
  <label class="f" style="margin-top:14px;display:block">Kategorie (fügt passende Hashtags ein)</label><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${["",...cats].map(k=>`<button class="btn sm ${CP.cat===k?"":"gh"}" data-k="${esc(k)}" onclick="A.capCat(this.dataset.k)">${k?esc(k):"Keine"}</button>`).join("")}</div>
- <pre id="cap-out" style="white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;margin:16px 0 0;font:inherit;font-size:14px;line-height:1.5">${esc(capText())}</pre>
+ <pre id="cap-out" style="white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;margin:16px 0 0;font:inherit;font-size:14px;line-height:1.5">${capHtml()}</pre>
  <button class="btn" style="width:100%;margin-top:12px;padding:14px;font-size:16px" onclick="A.capCopy(this)">Beschreibung kopieren</button></section>
  <section class="panel" style="margin-top:14px"><h2 style="cursor:pointer;margin:0" onclick="A.capEdit()">${CP.edit?"▾":"▸"} Vorlage bearbeiten</h2>${CP.edit?`
- <p class="notice" style="margin-top:12px"><b>{zeile}</b> wird durch deine erste Zeile ersetzt, <b>{kategorie}</b> durch die Hashtags der gewählten Kategorie. Änderungen gelten auf allen Geräten.</p>
+ <p class="notice" style="margin-top:12px"><b>{zeile}</b> wird durch deine Hook / deinen Titel ersetzt, <b>{kategorie}</b> durch die Hashtags der gewählten Kategorie. Änderungen gelten auf allen Geräten.</p>
  <label class="f">Vorlage</label><textarea class="in" id="cap-tpl" rows="16" style="width:100%;font:inherit;font-size:14px;line-height:1.5">${esc(c.tpl)}</textarea>
  <label class="f" style="margin-top:14px;display:block">Hashtags pro Kategorie</label><div class="fg">${cats.map(k=>`<div><label class="f">${esc(k)}</label><input class="in" data-capk="${esc(k)}" value="${esc(capTag(k))}"></div>`).join("")}</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="A.capSave()">Speichern</button><button class="btn gh" onclick="A.capReset()">Standard wiederherstellen</button></div>`:""}</section>`}
@@ -3237,10 +3238,10 @@ function pbInit(){const $=id=>document.getElementById(id),cv=$("pb-canvas");
 function go(v){if(v==="geld")v=GLAST;if(GKEYS.includes(v))GLAST=v;if(pbBusy&&v!=="pb"){if(!confirm("Der Export läuft noch. Seite wirklich verlassen?"))return;}V=v;OPEN=null;MSG="";BMSG="";MORE=false;paint();window.scrollTo(0,0)}
 const fd=e=>{e.preventDefault();return Object.fromEntries(new FormData(e.target))};
 const A={
- capSet:v=>{CP.z=v;const o=document.getElementById("cap-out");if(o)o.textContent=capText()},
+ capSet:v=>{CP.z=v;const o=document.getElementById("cap-out");if(o)o.innerHTML=capHtml()},
  capCat:k=>{CP.cat=k;paint()},
  capEdit:()=>{CP.edit=!CP.edit;paint()},
- capCopy:b=>{const t=capText(),ok=()=>{b.textContent="✓ Kopiert – jetzt einfügen";setTimeout(()=>{if(b.isConnected)b.textContent="Beschreibung kopieren"},2200)},fb=()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();ok()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}},
+ capCopy:b=>{if(!CP.z.trim()&&!confirm("Du hast noch keine Hook / keinen Titel eingetragen. Trotzdem ohne kopieren?")){const i=document.getElementById("cap-z");if(i)i.focus();return}const t=capText(),ok=()=>{b.textContent="✓ Kopiert – jetzt einfügen";setTimeout(()=>{if(b.isConnected)b.textContent="Beschreibung kopieren"},2200)},fb=()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();ok()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}},
  capSave:()=>{const ta=document.getElementById("cap-tpl");if(!ta)return;const tags={};document.querySelectorAll("[data-capk]").forEach(i=>{const k=i.dataset.capk,v=i.value.trim().replace(/\s+/g," ");if(v!==(k in CAP_TAGS?CAP_TAGS[k]:"#"+k.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"")))tags[k]=v});const tpl=ta.value.trim()===CAP_TPL.trim()?"":ta.value;db.capt=capClean({tpl,tags});CP.edit=false;save();paint()},
  capReset:()=>{if(!confirm("Vorlage und Kategorie-Hashtags auf den Standard zurücksetzen?"))return;db.capt={};CP.edit=false;save();paint()},
  go,more:()=>{MORE=!MORE;side()},preset:p=>{PICK=null;CAL.s=null;setPreset(p);paint()},
