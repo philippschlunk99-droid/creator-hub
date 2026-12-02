@@ -1736,7 +1736,7 @@ let V="dashboard",F={plat:"",sort:"datum"},OPEN=null,MSG="",CLN=50;
 const NAV=[["dashboard","◧","Dashboard"],["follower","↗","Follower & Statistiken"],["radar","◎","Radar"],["planer","◔","Upload-Planer"],["geld","€","G-Tasty & Geld"],["clips","▤","Clip-Verwaltung"],["clipfinder","✂","Clip-Finder"],["tools","✦","Creator-Tools"],["daten","⚙","Daten & Backup"]];
 const BOLT='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M13.5 2 4 13.5h6L8.5 22 20 9.5h-6.2z" fill="currentColor"/></svg>';
 let MORE=false;
-const NAVS={dashboard:"Start",follower:"Statistik",planer:"Planer",geld:"G-Tasty",tools:"Tools",clips:"Clips",clipfinder:"Finder"},NAVBAR=["dashboard","follower","planer","geld","tools"];
+const NAVS={dashboard:"Start",follower:"Statistik",planer:"Planer",geld:"G-Tasty",tools:"Tools",clips:"Clips",clipfinder:"Finder"},NAVBAR=["dashboard","planer","tools","follower","geld"];
 /* Gruppe „G-Tasty & Geld“: vier Seiten, die zusammengehören. Die Seiten selbst heißen weiter submit/gtasty/beleg/finanzen, nur das Menü zeigt einen Eintrag und oben stehen Reiter. */
 const GROUP=[["submit","Einreichen"],["gtasty","Auszahlungen"],["beleg","Monatsbeleg"],["finanzen","Einnahmen & Ausgaben"]],GKEYS=GROUP.map(x=>x[0]);let GLAST="gtasty";
 function gBar(v){const n=gtList().length,sub=db.clips.filter(c=>c.gtasty),conf=sub.reduce((a,c)=>a+(c.conf||0),0),paid=sub.reduce((a,c)=>a+(c.paid||0),0),pend=sub.filter(c=>!gtSure(c)),
@@ -1746,7 +1746,7 @@ function gBar(v){const n=gtList().length,sub=db.clips.filter(c=>c.gtasty),conf=s
 function side(){const on=k=>V===k||(k==="geld"&&GKEYS.includes(V))||(V==="stats"&&k==="follower")||(V==="clip"&&k==="clips")||(k==="tools"&&["pb","zeit","hash","cover","cap"].includes(V));
  const nb=k=>k==="geld"&&gtList().length?` <span class="pill" style="background:var(--red);color:#fff;margin-left:auto">${gtList().length}</span>`:"";
  const nv=([k,i,l],c)=>`<button class="nav ${c||""} ${on(k)?"on":""}" onclick="A.go('${k}')"><i>${i}</i><span class="lf">${l}</span><span class="ls">${NAVS[k]||l}</span>${nb(k)}</button>`;
- const bar=NAV.filter(x=>NAVBAR.includes(x[0])),more=NAV.filter(x=>!NAVBAR.includes(x[0])),n=gtList().length,mon=more.some(x=>on(x[0]));
+ const bar=NAVBAR.map(k=>NAV.find(x=>x[0]===k)).filter(Boolean),more=NAV.filter(x=>!NAVBAR.includes(x[0])),n=gtList().length,mon=more.some(x=>on(x[0]));
  document.getElementById("side").innerHTML=`<div class="brand"><div class="mark">${BOLT}</div><div><div class="bt">PHILIPP'S<br>CREATOR HUB</div><div class="bs">CONTROL CENTER</div></div></div>`+NAV.map(x=>nv(x,"dn")).join("")+syncBox()
  +`<div class="mn mbar">${bar.map(x=>nv(x)).join("")}<button class="nav ${mon||MORE?"on":""}" onclick="A.more()"><i>≡</i><span class="lf">Mehr</span><span class="ls">Mehr</span>${n?`<span class="nv-nb">${n}</span>`:""}</button></div>`
  +(MORE?`<div class="mn mback" onclick="A.more()"></div><div class="mn msheet">${more.map(x=>nv(x)).join("")}${db.yt&&ytUrlOk(db.yt.url)?`<div class="msy"><span id="sy-mlast">${ytVals().bad?"Letzter Versuch fehlgeschlagen":YTBUSY?"Lädt …":ytVals().last}</span><button class="btn gh sm" onclick="A.ytNow()">Jetzt aktualisieren</button></div>`:""}</div>`:"")}
