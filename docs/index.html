@@ -1736,7 +1736,7 @@ let V="dashboard",F={plat:"",sort:"datum"},OPEN=null,MSG="",CLN=50;
 const NAV=[["dashboard","◧","Dashboard"],["follower","↗","Follower & Statistiken"],["radar","◎","Radar"],["planer","◔","Upload-Planer"],["geld","€","G-Tasty & Geld"],["clips","▤","Clip-Verwaltung"],["clipfinder","✂","Clip-Finder"],["tools","✦","Creator-Tools"],["daten","⚙","Daten & Backup"]];
 const BOLT='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M13.5 2 4 13.5h6L8.5 22 20 9.5h-6.2z" fill="currentColor"/></svg>';
 let MORE=false;
-const NAVS={dashboard:"Start",follower:"Statistik",geld:"G-Tasty",clips:"Clips",clipfinder:"Finder"},NAVBAR=["dashboard","clipfinder","follower","geld","clips"];
+const NAVS={dashboard:"Start",follower:"Statistik",planer:"Planer",geld:"G-Tasty",tools:"Tools",clips:"Clips",clipfinder:"Finder"},NAVBAR=["dashboard","follower","planer","geld","tools"];
 /* Gruppe „G-Tasty & Geld“: vier Seiten, die zusammengehören. Die Seiten selbst heißen weiter submit/gtasty/beleg/finanzen, nur das Menü zeigt einen Eintrag und oben stehen Reiter. */
 const GROUP=[["submit","Einreichen"],["gtasty","Auszahlungen"],["beleg","Monatsbeleg"],["finanzen","Einnahmen & Ausgaben"]],GKEYS=GROUP.map(x=>x[0]);let GLAST="gtasty";
 function gBar(v){const n=gtList().length,sub=db.clips.filter(c=>c.gtasty),conf=sub.reduce((a,c)=>a+(c.conf||0),0),paid=sub.reduce((a,c)=>a+(c.paid||0),0),pend=sub.filter(c=>!gtSure(c)),
