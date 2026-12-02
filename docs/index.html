@@ -1743,7 +1743,7 @@ function gBar(v){const n=gtList().length,sub=db.clips.filter(c=>c.gtasty),conf=s
  it=(l,x,f)=>`<div class="gs"><span>${l}</span><b>${x}</b>${f?`<em>${f}</em>`:""}</div>`;
  return `<nav class="gtab" aria-label="G-Tasty & Geld">${GROUP.map(([k,l])=>`<button class="gt ${k===v?"on":""}" onclick="A.go('${k}')">${l}${k==="submit"&&n?` <span class="pill" style="background:var(--red);color:#fff;margin-left:4px">${n}</span>`:""}</button>`).join("")}</nav>`+
  (v==="gtasty"?"":`<div class="gstrip">${it("Sicher erwartet",eur(gtSumSure(sub)),"ab 100.000 Aufrufe")}${it("Vorgemerkt",eur(gtSum(pend)),pend.length+" unter 100.000")}${it("Bestätigt",eur(conf))}${it("Ausgezahlt",eur(paid))}${it("Noch offen",eur(Math.max(0,conf-paid)),"bestätigt minus ausgezahlt")}${it("Zum Einreichen bereit",nf(n))}${it("Im Beleg offen",nf(belegOffen().length),"noch nicht abgerechnet")}</div>`)}
-function side(){const on=k=>V===k||(k==="geld"&&GKEYS.includes(V))||(V==="stats"&&k==="follower")||(V==="clip"&&k==="clips")||(k==="tools"&&["pb","zeit","hash","cover"].includes(V));
+function side(){const on=k=>V===k||(k==="geld"&&GKEYS.includes(V))||(V==="stats"&&k==="follower")||(V==="clip"&&k==="clips")||(k==="tools"&&["pb","zeit","hash","cover","cap"].includes(V));
  const nb=k=>k==="geld"&&gtList().length?` <span class="pill" style="background:var(--red);color:#fff;margin-left:auto">${gtList().length}</span>`:"";
  const nv=([k,i,l],c)=>`<button class="nav ${c||""} ${on(k)?"on":""}" onclick="A.go('${k}')"><i>${i}</i><span class="lf">${l}</span><span class="ls">${NAVS[k]||l}</span>${nb(k)}</button>`;
  const bar=NAV.filter(x=>NAVBAR.includes(x[0])),more=NAV.filter(x=>!NAVBAR.includes(x[0])),n=gtList().length,mon=more.some(x=>on(x[0]));
@@ -2364,6 +2364,27 @@ function pZeit(){return head("Creator-Tool","CapCut-Zeitrechner","CapCut zeigt Z
  <section class="g2e" style="margin-top:14px"><div class="panel"><h2>CapCut-Zeit → echte Sekunden</h2><div class="fg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><label class="f">Minuten</label><input class="in" inputmode="numeric" value="${esc(ZT.m)}" oninput="A.ztSet('m',this.value)"></div><div><label class="f">Sekunden</label><input class="in" inputmode="numeric" value="${esc(ZT.s)}" oninput="A.ztSet('s',this.value)"></div><div><label class="f">Bilder</label><input class="in" inputmode="numeric" value="${esc(ZT.f)}" oninput="A.ztSet('f',this.value)"></div></div><div id="zt-a" style="margin-top:14px">${ztA()}</div></div>
  <div class="panel"><h2>Sekunden → CapCut-Zeit</h2><label class="f">Dauer in Sekunden (z. B. 18,18)</label><input class="in" inputmode="decimal" value="${esc(ZT.sec)}" oninput="A.ztSet('sec',this.value)"><div id="zt-b" style="margin-top:14px">${ztB()}</div></div></section>`}
 
+/* ============ Beschreibung: feste Caption-Vorlage zum Kopieren ============ */
+const CAP_TPL="{zeile}\n\nFolg mir für tägliche G-Tasty Clips 🔥\nWelcher Moment war der beste? Schreib's in die Kommentare 👇\n\n📱 Meine Socials:\nTikTok: @gtastyclips_\nInstagram: @gtastyclips_\nYouTube: @gtastyclipsde\n\nℹ️ Fan-Account – kein offizieller Account von G-Tasty.\nAlle Rechte an den Inhalten liegen bei G-Tasty.\n\n#gtasty #gtastyclips {kategorie} #twitch #twitchclips #streamer #deutschestreamer #clips #viral #fyp";
+const CAP_TAGS={"Rage Bait":"#ragebait #aufreger","Politik":"#politik #meinung","Fragen beantworten":"#fragen #qna","Drama / Streit":"#drama #streit","Satire / Comedy":"#satire #comedy #lustig","Gaming":"#gaming #gamer","Sonstiges":""};
+const CP={z:"",cat:"",edit:false};
+function capClean(r){const o={};if(r&&typeof r==="object"){if(typeof r.tpl==="string"&&r.tpl.trim())o.tpl=r.tpl.slice(0,4000);if(r.tags&&typeof r.tags==="object"){o.tags={};for(const k of Object.keys(r.tags))if(typeof r.tags[k]==="string")o.tags[k]=r.tags[k].slice(0,300)}}return o}
+const capCfg=()=>{const c=db.capt||{};return{tpl:typeof c.tpl==="string"&&c.tpl.trim()?c.tpl:CAP_TPL,tags:c.tags&&typeof c.tags==="object"?c.tags:{}}};
+const capTag=k=>{const t=capCfg().tags;return k in t?t[k]:k in CAP_TAGS?CAP_TAGS[k]:"#"+k.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"")};
+function capText(){const z=CP.z.trim(),t=capCfg().tpl.replace(/\{zeile\}/g,z?"🎬 "+z:"").replace(/\{kategorie\}/g,CP.cat?capTag(CP.cat):"");
+ return t.split("\n").map(l=>l.replace(/[ \t]{2,}/g," ").replace(/\s+$/,"")).join("\n").replace(/\n{3,}/g,"\n\n").trim()}
+function pCap(){const cats=plCfg().list,c=capCfg();
+ return head("Creator-Tool","Beschreibung","Eine Beschreibung für TikTok, Instagram und YouTube. Erste Zeile eintippen, Kategorie wählen, kopieren und beim Hochladen einfügen.")+`<p><a onclick="A.go('tools')">← Alle Tools</a></p>
+ <section class="panel" style="margin-top:16px"><label class="f">Erste Zeile zum Clip (optional, das sehen die Leute zuerst)</label><input class="in" id="cap-z" value="${esc(CP.z)}" placeholder="z. B. G-Tasty rastet komplett aus 😂" oninput="A.capSet(this.value)">
+ <label class="f" style="margin-top:14px;display:block">Kategorie (fügt passende Hashtags ein)</label><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${["",...cats].map(k=>`<button class="btn sm ${CP.cat===k?"":"gh"}" data-k="${esc(k)}" onclick="A.capCat(this.dataset.k)">${k?esc(k):"Keine"}</button>`).join("")}</div>
+ <pre id="cap-out" style="white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;margin:16px 0 0;font:inherit;font-size:14px;line-height:1.5">${esc(capText())}</pre>
+ <button class="btn" style="width:100%;margin-top:12px;padding:14px;font-size:16px" onclick="A.capCopy(this)">Beschreibung kopieren</button></section>
+ <section class="panel" style="margin-top:14px"><h2 style="cursor:pointer;margin:0" onclick="A.capEdit()">${CP.edit?"▾":"▸"} Vorlage bearbeiten</h2>${CP.edit?`
+ <p class="notice" style="margin-top:12px"><b>{zeile}</b> wird durch deine erste Zeile ersetzt, <b>{kategorie}</b> durch die Hashtags der gewählten Kategorie. Änderungen gelten auf allen Geräten.</p>
+ <label class="f">Vorlage</label><textarea class="in" id="cap-tpl" rows="16" style="width:100%;font:inherit;font-size:14px;line-height:1.5">${esc(c.tpl)}</textarea>
+ <label class="f" style="margin-top:14px;display:block">Hashtags pro Kategorie</label><div class="fg">${cats.map(k=>`<div><label class="f">${esc(k)}</label><input class="in" data-capk="${esc(k)}" value="${esc(capTag(k))}"></div>`).join("")}</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="A.capSave()">Speichern</button><button class="btn gh" onclick="A.capReset()">Standard wiederherstellen</button></div>`:""}</section>`}
+
 /* ============ Hashtag-Analyse ============ */
 let HS="avg";
 const hashOf=t=>[...new Set((String(t||"").match(/#[\p{L}\p{N}_]+/gu)||[]).map(x=>x.toLowerCase()))];
@@ -2384,7 +2405,7 @@ function pHash(){const st=hashStats(PF),by=HS,srt={avg:(a,b)=>b.avg-a.avg,n:(a,b
  <section class="panel" style="margin-bottom:14px"><h2>Nur in einem Clip benutzt (${O.length})</h2>${O.length?`<div style="display:flex;gap:8px;flex-wrap:wrap">${O.map(r=>`<span class="pill" style="font-size:12px" title="${esc(r.best.c.title)}">${esc(r.t)} · ${nf(r.avg)}</span>`).join("")}</div><p class="notice" style="margin-top:10px">Zahl hinter dem Hashtag = Aufrufe des einen Clips. Das ist zu wenig für einen Vergleich.</p>`:emptyBox("Keine.")}</section>
  <section class="panel" style="margin-bottom:14px"><h2>Wie viele Hashtags pro Clip?</h2><div class="tw"><table><thead><tr><th>Gruppe</th><th class="num">Clips</th><th class="num">Ø Aufrufe</th></tr></thead><tbody>${bk.map(b=>`<tr><td>${b.l}</td><td class="num">${nf(b.n)}</td><td class="num">${b.avg==null?"—":nf(b.avg)}</td></tr>`).join("")}</tbody></table></div></section>`:`<div class="empty" style="margin-top:16px">${st.cl.length?"In den Titeln deiner Clips stehen keine Hashtags (mit #). Der Hub liest sie aus dem Titel bzw. der Beschreibung, die er von TikTok, Instagram und YouTube bekommt.":"Noch keine Clips mit Messwerten."}</div>`}
  <p class="notice">So wird gerechnet: Für jeden Clip zählt sein neuester Messwert (Aufrufe gesamt seit Veröffentlichung). Pro Hashtag wird der Durchschnitt aller Clips gebildet, die ihn im Titel haben. Ältere Clips hatten mehr Zeit für Aufrufe, und viele Hashtags kommen nur in wenigen Clips vor. Ein hoher Wert zeigt deshalb nur, wo bei dir viele Aufrufe zusammenkamen, nicht sicher, dass der Hashtag der Grund war. Die Tabelle „Wie viele Hashtags pro Clip?“ hilft, das einzuordnen.</p>`}
-function pTools(){const T=[["cover","▣","Cover-Generator","Screenshot + Titel = fertiges Cover im Banner-Look für TikTok, Instagram und YouTube."],["pb","▰","Progress-Bar-Generator","Animierter Fortschrittsbalken als WebM für CapCut, exakt so lang wie dein Clip."],["zeit","◷","CapCut-Zeitrechner","Rechnet Sekunden:Bilder aus CapCut in echte Sekunden um und zurück."],["hash","#","Hashtag-Analyse","Zeigt, bei welchen Hashtags deine Clips am besten gelaufen sind."]];
+function pTools(){const T=[["cap","✎","Beschreibung","Deine feste Beschreibung mit Socials und Hashtags: erste Zeile und Kategorie wählen, kopieren, fertig."],["cover","▣","Cover-Generator","Screenshot + Titel = fertiges Cover im Banner-Look für TikTok, Instagram und YouTube."],["pb","▰","Progress-Bar-Generator","Animierter Fortschrittsbalken als WebM für CapCut, exakt so lang wie dein Clip."],["zeit","◷","CapCut-Zeitrechner","Rechnet Sekunden:Bilder aus CapCut in echte Sekunden um und zurück."],["hash","#","Hashtag-Analyse","Zeigt, bei welchen Hashtags deine Clips am besten gelaufen sind."]];
  return head("Creator-Tools","Deine Tools","Eigene Werkzeuge direkt im Hub.")+`<section class="toolgrid" style="margin-top:20px">${T.map(([k,i,n,d])=>`<a class="tool" onclick="A.go('${k}')" style="text-decoration:none;color:inherit;border-color:var(--line2)"><span style="color:var(--acc)">${i}</span><b>${n}</b><p>${d}</p></a>`).join("")}${["Titel-Generator"].map(n=>`<div class="tool" style="opacity:.55"><b>${n}</b><p>Geplant.</p></div>`).join("")}</section>`}
 
 /* ============ Cover-Generator: Screenshot + Titel -> fertiges Cover im Banner-Look ============ */
@@ -3015,13 +3036,14 @@ function syRec(c){
  if(c.yt||c.ig||c.tt){if(!(c.gtasty||c.euro!=null||c.conf!=null||c.paid!=null||c.cat||c.billed||(c.shots&&c.shots.length)))return null;return Object.assign({g:!!c.gtasty,a:c.gtAt||"",e:syN(c.euro),cf:syN(c.conf),pd:syN(c.paid),ct:c.cat||null},c.paidAt?{pa:c.paidAt}:{},c.billed?{bl:c.billed}:{},c.shots&&c.shots.length?{sh:c.shots}:{})}
  return{id:c.id,platform:c.platform,title:c.title,url:c.url||"",published:c.published||"",gtasty:!!c.gtasty,gtAt:c.gtAt||"",manual:!!c.manual,euro:syN(c.euro),conf:syN(c.conf),paid:syN(c.paid),cat:c.cat||"",...(c.paidAt?{paidAt:c.paidAt}:{}),...(c.billed?{bl:c.billed}:{}),...(c.shots&&c.shots.length?{sh:c.shots}:{}),
   metrics:[...c.metrics].sort((a,b)=>a.date.localeCompare(b.date)).map(m=>[m.date,m.views,m.likes,m.comments,m.shares])}}
-function syLayer(){const m={};for(const c of db.clips){const r=syRec(c);if(r)m[syKey(c)]=r}const g=db.gtAuto;if(g)m["s:gtAuto"]={on:!!g.on,from:g.from,min:g.min};const cf=plCfg();m["s:cats"]={list:cf.list,rules:cf.rules,thr:cf.thr||50000,pd:cf.pd||1};if(db.fa&&typeof db.fa==="object")m["s:fa"]=db.fa;const np=ntfPlan();if(np)m["s:ntf"]=np;if(db.ntfTest)m["s:ntfT"]={t:db.ntfTest};if(db.fin&&typeof db.fin==="object")m["s:fin"]=db.fin;if(db.beleg&&Object.keys(db.beleg).length)m["s:bel"]=db.beleg;return m}
+function syLayer(){const m={};for(const c of db.clips){const r=syRec(c);if(r)m[syKey(c)]=r}const g=db.gtAuto;if(g)m["s:gtAuto"]={on:!!g.on,from:g.from,min:g.min};const cf=plCfg();m["s:cats"]={list:cf.list,rules:cf.rules,thr:cf.thr||50000,pd:cf.pd||1};if(db.fa&&typeof db.fa==="object")m["s:fa"]=db.fa;const np=ntfPlan();if(np)m["s:ntf"]=np;if(db.ntfTest)m["s:ntfT"]={t:db.ntfTest};if(db.fin&&typeof db.fin==="object")m["s:fin"]=db.fin;if(db.beleg&&Object.keys(db.beleg).length)m["s:bel"]=db.beleg;if(db.capt&&(db.capt.tpl||Object.keys(db.capt.tags||{}).length))m["s:cap"]=db.capt;return m}
 const syHash=r=>r==null?"":syH(JSON.stringify(r));
 function syApply(k,r,idx){
  if(k==="s:gtAuto"){if(r)db.gtAuto={on:!!r.on,from:r.from,min:r.min,v2:true};return true}
  if(k==="s:fa"){if(r&&typeof r==="object"){const o={};for(const q of PLS)if(Array.isArray(r[q]))o[q]=r[q].filter(e=>e&&typeof e.d==="string"&&(Number.isInteger(e.k)||(Number.isInteger(e.f)&&Number.isInteger(e.t))||(Array.isArray(e.w)&&e.w.length===24))).slice(-FA_MAXE);db.fa=o}return true}
  if(k==="s:ntf"){if(r&&r.on&&typeof r.on==="object"){const o={};for(const q of PLS)if(r.on[q]===false)o[q]=false;db.ntf=o}return true}
  if(k==="s:fin"){if(r&&typeof r==="object")db.fin=finClean(r);return true}
+ if(k==="s:cap"){db.capt=capClean(r);return true}
  if(k==="s:bel"){if(r&&typeof r==="object")db.beleg=belClean(r);return true}
  if(k==="s:ntfT"){if(r&&Number.isFinite(r.t)&&r.t>(db.ntfTest||0))db.ntfTest=r.t;return true}
  if(k==="s:cats"){if(r&&Array.isArray(r.list))db.cats={list:r.list,rules:r.rules||{},thr:r.thr||50000,pd:r.pd||1};return true}
@@ -3215,6 +3237,12 @@ function pbInit(){const $=id=>document.getElementById(id),cv=$("pb-canvas");
 function go(v){if(v==="geld")v=GLAST;if(GKEYS.includes(v))GLAST=v;if(pbBusy&&v!=="pb"){if(!confirm("Der Export läuft noch. Seite wirklich verlassen?"))return;}V=v;OPEN=null;MSG="";BMSG="";MORE=false;paint();window.scrollTo(0,0)}
 const fd=e=>{e.preventDefault();return Object.fromEntries(new FormData(e.target))};
 const A={
+ capSet:v=>{CP.z=v;const o=document.getElementById("cap-out");if(o)o.textContent=capText()},
+ capCat:k=>{CP.cat=k;paint()},
+ capEdit:()=>{CP.edit=!CP.edit;paint()},
+ capCopy:b=>{const t=capText(),ok=()=>{b.textContent="✓ Kopiert – jetzt einfügen";setTimeout(()=>{if(b.isConnected)b.textContent="Beschreibung kopieren"},2200)},fb=()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();ok()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}},
+ capSave:()=>{const ta=document.getElementById("cap-tpl");if(!ta)return;const tags={};document.querySelectorAll("[data-capk]").forEach(i=>{const k=i.dataset.capk,v=i.value.trim().replace(/\s+/g," ");if(v!==(k in CAP_TAGS?CAP_TAGS[k]:"#"+k.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"")))tags[k]=v});const tpl=ta.value.trim()===CAP_TPL.trim()?"":ta.value;db.capt=capClean({tpl,tags});CP.edit=false;save();paint()},
+ capReset:()=>{if(!confirm("Vorlage und Kategorie-Hashtags auf den Standard zurücksetzen?"))return;db.capt={};CP.edit=false;save();paint()},
  go,more:()=>{MORE=!MORE;side()},preset:p=>{PICK=null;CAL.s=null;setPreset(p);paint()},
  pick:k=>{if(PICK===k){PICK=null;CAL.s=null}else{PICK=k;CAL.s=null;if(k==="cal"){const d=new Date(R.to+"T00:00:00");CAL.y=d.getFullYear();CAL.m=d.getMonth()-1}}paint()},
  calNav:n=>{const d=new Date(CAL.y,CAL.m+n,1);CAL.y=d.getFullYear();CAL.m=d.getMonth();paint()},
@@ -3397,7 +3425,7 @@ Object.assign(A,{
   const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();try{navigator.clipboard.writeText(t)}catch(e){}alert("Zeiten kopiert:\n\n"+t)}
 });
 function paint(){belMig();if(V==="clipfinder"&&!OPEN&&cfLock()&&document.getElementById("cf-run")){cfRender();return}side();const m=document.getElementById("main");
- const P={dashboard:pDash,submit:pSubmit,clips:pClips,clip:pClip,follower:pFollower,radar:pRadar,planer:pPlaner,zeit:pZeit,hash:pHash,gtasty:pG,beleg:pBeleg,finanzen:pFin,stats:pStats,tools:pTools,pb:pPB,cover:pCover,clipfinder:pClipfinder,daten:pDaten};
+ const P={dashboard:pDash,submit:pSubmit,clips:pClips,clip:pClip,follower:pFollower,radar:pRadar,planer:pPlaner,zeit:pZeit,hash:pHash,gtasty:pG,beleg:pBeleg,finanzen:pFin,stats:pStats,tools:pTools,cap:pCap,pb:pPB,cover:pCover,clipfinder:pClipfinder,daten:pDaten};
  let v=V;if(OPEN)v="clip";m.innerHTML=`<div class="mhead"><div class="mb"><span class="mark">${BOLT}</span><b>CREATOR HUB</b></div><div id="tw-pill">${twPill()}</div></div>`+(GKEYS.includes(v)?gBar(v):"")+(P[v]||pDash)();if(v==="pb")pbInit();if(v==="cover")coverInit();if(v==="clipfinder")cfInit();twDraw();
 }
 (function(){const tip=document.createElement("div");tip.className="tip";document.body.appendChild(tip);let cur=null;
