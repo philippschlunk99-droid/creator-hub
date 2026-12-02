@@ -1239,7 +1239,16 @@ function repMonat(c) {
 }
 function repAufrufe(c) { var l = repLetzter(c); return l ? l.views : 0; }
 function repHandEuro(c) { return c.e != null && isFinite(c.e); }
-function repClipEuro(c) { return repHandEuro(c) ? Number(c.e) : gtEuroV(repAufrufe(c)); }
+// Abgerechnete Clips: Stand am letzten Tag des Abrechnungsmonats (wie gtEuro im Hub).
+function repClipEuro(c) {
+  if (repHandEuro(c)) return Number(c.e);
+  if (/^\d{4}-\d{2}$/.test(String(c.bl || ""))) {
+    var y = Number(c.bl.slice(0, 4)), m = Number(c.bl.slice(5, 7));
+    var ende = Utilities.formatDate(new Date(Date.UTC(y, m, 0, 12)), "UTC", "yyyy-MM-dd"), b = repBei(c, ende);
+    if (b) return gtEuroV(b.views);
+  }
+  return gtEuroV(repAufrufe(c));
+}
 function repSicher(c) { return repHandEuro(c) || repAufrufe(c) >= 100000; }
 
 // Zuwachs der letzten "tage" Tage. sicher=false heisst: Der Wert von vor 7 Tagen fehlt (Messung ist juenger), dann zaehlt der Zuwachs seit der ersten Messung.
@@ -1618,10 +1627,14 @@ let GS={by:"aufrufe",dir:-1},FR="all",GP="";
 const gtCmp=(a,b)=>GS.dir*(GS.by==="datum"?(a.published||"").localeCompare(b.published||"")||(gtMax(a)-gtMax(b)):gtMax(a)-gtMax(b));
 const gtList=pf=>db.clips.filter(c=>gtReady(c)&&(!pf||c.platform===pf)).sort(gtCmp);
 const GT_TIERS=[[500000,100],[400000,80],[300000,60],[200000,40],[100000,20],[80000,20]];
-function gtEuro(c){if(c.euro!=null&&isFinite(c.euro))return c.euro;const v=gtMax(c);for(const [m,e] of GT_TIERS)if(v>=m)return e;return 0}
+/* Abgerechnete Clips: Betrag nach dem Stand am letzten Tag des Abrechnungsmonats (spätere Stufen zählen nicht automatisch). */
+const belEnd=m=>{const [y,mo]=m.split("-").map(Number);return new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10)};
+const gtEuroV2=v=>{for(const [m,e] of GT_TIERS)if(v>=m)return e;return 0};
+const gtEuroJetzt=c=>gtEuroV2(gtMax(c));
+function gtEuro(c){if(c.euro!=null&&isFinite(c.euro))return c.euro;let v=gtMax(c);if(c.billed&&/^\d{4}-\d{2}$/.test(c.billed)){const l=latest(c,belEnd(c.billed));if(l)v=l.views}return gtEuroV2(v)}
 const gtSure=c=>(c.euro!=null&&isFinite(c.euro))||gtMax(c)>=100000;
 const gtSum=L=>L.reduce((a,c)=>a+gtEuro(c),0),gtSumSure=L=>gtSum(L.filter(gtSure)),gtSumPend=L=>gtSum(L.filter(c=>!gtSure(c)));
-const gtPill=c=>gtSure(c)?`<span class="pill" style="font-size:13px;font-weight:800" title="${c.euro!=null?"Von dir eingetragen":"Rechnerisch nach der Staffel, keine Zusage von G-Tasty"}">${c.euro!=null?"":"≈ "}${eur(gtEuro(c))}${c.euro!=null?" (manuell)":""}</span>`:`<span class="pill w" style="font-size:13px;font-weight:800" title="Noch unter 100.000 Aufrufen: vorgemerkt, noch nicht sicher">${eur(gtEuro(c))} vorgemerkt</span>`;
+const gtPill=c=>gtSure(c)?`<span class="pill" style="font-size:13px;font-weight:800" title="${c.euro!=null?"Von dir eingetragen":"Rechnerisch nach der Staffel, keine Zusage von G-Tasty"}">${c.euro!=null?"":"≈ "}${eur(gtEuro(c))}${c.euro!=null?" (manuell)":""}</span>${c.billed&&c.euro==null&&gtEuroJetzt(c)>gtEuro(c)?`<div class="mf" style="margin-top:3px;font-size:11px" title="Der Clip ist abgerechnet. Gezählt wird der Stand am Monatsende. Zahlt G-Tasty die neue Stufe, trag den Betrag über „Bearbeiten“ bei Verdienst ein.">jetzt wären es ${eur(gtEuroJetzt(c))}</div>`:""}`:`<span class="pill w" style="font-size:13px;font-weight:800" title="Noch unter 100.000 Aufrufen: vorgemerkt, noch nicht sicher">${eur(gtEuro(c))} vorgemerkt</span>`;
 const gtSplit=L=>{const a=gtSumSure(L),b=gtSumPend(L),n=L.filter(c=>!gtSure(c)).length;return`sicher ≈ ${eur(a)}${n?` · vorgemerkt ≈ ${eur(b)} (${n} Clip${n===1?"":"s"} unter 100.000)`:""}`};
 let GE="";
 const gtReached=c=>{const a=db.gtAuto,m=[...c.metrics].sort((x,y)=>x.date.localeCompare(y.date)).find(x=>x.views>=a.min);return m?m.date:""};
