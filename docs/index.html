@@ -2372,7 +2372,7 @@ function capClean(r){const o={};if(r&&typeof r==="object"){if(typeof r.tpl==="st
 const capCfg=()=>{const c=db.capt||{};return{tpl:typeof c.tpl==="string"&&c.tpl.trim()?c.tpl:CAP_TPL,tags:c.tags&&typeof c.tags==="object"?c.tags:{}}};
 const capTag=k=>{const t=capCfg().tags;return k in t?t[k]:k in CAP_TAGS?CAP_TAGS[k]:"#"+k.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"")};
 const capHtml=()=>esc(capText(1)).replace("\u0001",`<span style="color:var(--acc);font-weight:900">⬆ Hier steht deine Hook / dein Titel</span>`);
-function capText(ph){const z=CP.z.trim(),t=capCfg().tpl.replace(/\{zeile\}/g,z?z:ph?"\u0001":"").replace(/\{kategorie\}/g,CP.cat?capTag(CP.cat):"");
+function capText(ph){const z=CP.z.trim(),t=capCfg().tpl.replace(/\{zeile\}/g,z?"🎬 "+z:ph?"🎬 \u0001":"").replace(/\{kategorie\}/g,CP.cat?capTag(CP.cat):"");
  return t.split("\n").map(l=>l.replace(/[ \t]{2,}/g," ").replace(/\s+$/,"")).join("\n").replace(/\n{3,}/g,"\n\n").trim()}
 function pCap(){const cats=plCfg().list,c=capCfg();
  return head("Creator-Tool","Beschreibung","Eine Beschreibung für TikTok, Instagram und YouTube. Hook eintippen, Kategorie wählen, kopieren und beim Hochladen einfügen.")+`<p><a onclick="A.go('tools')">← Alle Tools</a></p>
